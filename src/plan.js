@@ -45,6 +45,14 @@ function normalizeWaypoint(wp, i, warnings) {
     return undefined;
   }
   const out = { x: wp.x, y: wp.y };
+  // Waypoints are 0..100, but the snapshot position and a resolved plan file are 0..1.
+  // A point with both values at 1 or below would sit in the map's top-left corner, so it
+  // is read as such a fraction instead of placing the pin there.
+  if (wp.x <= 1 && wp.y <= 1) {
+    out.x = Math.round(wp.x * 1000) / 10;
+    out.y = Math.round(wp.y * 1000) / 10;
+    warnings.push(`step ${i + 1}: waypoint x,y looked like 0..1 map fractions; read as ${out.x}, ${out.y} (waypoints use 0..100)`);
+  }
   if (wp.mapId != null) {
     if (!Number.isInteger(wp.mapId) || wp.mapId <= 0) {
       warnings.push(`step ${i + 1}: waypoint mapId must be a positive whole number; dropped`);
