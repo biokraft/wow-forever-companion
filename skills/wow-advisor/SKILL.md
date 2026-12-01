@@ -267,7 +267,10 @@ also push them to the ForeverLog panel in the game:
    - `character`: optional character folder (e.g. `Name-Realm`) when the plan is for an alt;
      it defaults to the main from the config.
    - `waypoint`: zone name (or area id) and Questie coordinates (0–100), as quest and NPC
-     lookups print them. Clicking the step in game sets a map pin there.
+     lookups print them. Clicking the step in game sets a map pin there. Always 0–100: the
+     snapshot's `x`/`y` and the waypoints in saved `plans/*.json` files are 0–1 fractions,
+     so multiply them by 100 (player at `x: 0.628` is `62.8`), and never copy a waypoint
+     from a saved plan unchanged.
      Give every step a waypoint when it involves a place or an NPC: look trainers, vendors
      and other NPCs up with `wow_npc` / `wowf npc <name>` instead of leaving it out.
 2. Push it: `wow_plan_write` with the plan object (Pi), or in Claude Code save it with the Write
