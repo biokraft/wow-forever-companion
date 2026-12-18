@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.0 (2026-12-18)
+
 - **Your recipes.** The addon now saves the recipes you know each time you open a
   profession window, with their colour, the reagents (what you have and what you need) and
   the tools they require, so the companion can tell what you can craft now and what is
