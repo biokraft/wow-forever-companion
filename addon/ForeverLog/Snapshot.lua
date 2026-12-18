@@ -10,6 +10,9 @@ local function need(fn, what)
   return fn
 end
 
+-- Like table.pack: keeps the count even when values in the middle or at the end are nil.
+local function packAll(...) return { n = select("#", ...), ... } end
+
 local function itemIdFromLink(link)
   return link and tonumber(link:match("item:(%d+)")) or nil
 end
@@ -145,6 +148,8 @@ function ns.readTradeSkill()
   local getInfo = need(GetTradeSkillInfo, "profession window")
   local name, rank, max = getLine()
   if not name or name == "UNKNOWN" then return false end
+  -- A linked window shows someone else's recipes, not the player's.
+  if IsTradeSkillLinked and IsTradeSkillLinked() then return false end
   local now = time()
   local partial = false
   if GetTradeSkillItemNameFilter then
@@ -178,8 +183,9 @@ function ns.readTradeSkill()
         }
       end
       if GetTradeSkillTools then
-        local tools = { GetTradeSkillTools(i) }
-        for t = 1, #tools, 2 do
+        -- A missing tool may come back as nil, which would end a {...} early: count with select.
+        local tools = packAll(GetTradeSkillTools(i))
+        for t = 1, tools.n, 2 do
           if tools[t] then recipe.tools[#recipe.tools + 1] = { name = tools[t], has = tools[t + 1] and true or false } end
         end
       end

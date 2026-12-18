@@ -365,3 +365,34 @@ T.run("a client without the profession API leaves a diagnostic and no recipes", 
   T.eq(type(ForeverLogDB.diagnostics.tradeskill), "string")
   T.eq(ForeverLogDB.snapshot.tradeskills, nil)
 end)
+
+T.run("a missing tool returned as nil still counts every tool", function()
+  local state = { line = { "Engineering", 100, 150 }, rows = dummyRows() }
+  local world = tradeWorld(state)
+  world.GetTradeSkillTools = function() return "Anvil", nil, "Blacksmith Hammer", nil end
+  local ns, stub = T.loadAddon(world)
+  stub.fire("TRADE_SKILL_SHOW")
+  local tools = ForeverLogDB.snapshot.tradeskills.Engineering.recipes[1].tools
+  T.eq(#tools, 2)
+  T.eq(tools[1].name, "Anvil"); T.eq(tools[1].has, false)
+  T.eq(tools[2].name, "Blacksmith Hammer"); T.eq(tools[2].has, false)
+end)
+
+T.run("someone else's linked profession window is not saved", function()
+  local state = { line = { "Engineering", 100, 150 }, rows = dummyRows() }
+  local world = tradeWorld(state)
+  world.IsTradeSkillLinked = function() return true end
+  local ns, stub = T.loadAddon(world)
+  T.eq(ns.readTradeSkill(), false)
+  stub.fire("TRADE_SKILL_SHOW")
+  T.eq(ForeverLogDB.snapshot.tradeskills, nil)
+end)
+
+T.run("a name filter in the search box marks the read as partial", function()
+  local state = { line = { "Engineering", 100, 150 }, rows = dummyRows() }
+  local world = tradeWorld(state)
+  world.GetTradeSkillItemNameFilter = function() return "bolt" end
+  local ns, stub = T.loadAddon(world)
+  stub.fire("TRADE_SKILL_SHOW")
+  T.eq(ForeverLogDB.snapshot.tradeskills.Engineering.partial, true)
+end)
