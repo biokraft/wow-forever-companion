@@ -13,9 +13,10 @@ tasks:
       - node scripts/test-overlay.js
 
   test:addon:
-    desc: Addon tests (Lua 5.1 with a stubbed WoW API; lua, else luajit)
+    desc: Addon tests (Lua 5.1 with a stubbed WoW API; luajit, else lua5.1, else lua)
     cmds:
-      - cmd: if command -v lua >/dev/null 2>&1; then lua addon/test/run.lua; else luajit addon/test/run.lua; fi
+      # WoW runs Lua 5.1; a plain `lua` is often 5.4 or newer, which lacks table.maxn.
+      - cmd: if command -v luajit >/dev/null 2>&1; then luajit addon/test/run.lua; elif command -v lua5.1 >/dev/null 2>&1; then lua5.1 addon/test/run.lua; else lua addon/test/run.lua; fi
 
   check:
     desc: Everything CI runs, plus the privacy scan
