@@ -18,6 +18,11 @@ test('the reference documents every wowf command', () => {
   for (const c of cmds) assert.match(reference(), new RegExp(`wowf ${c}\\b`), c);
 });
 
+test('every wowf usage line fits in 110 columns; long ones wrap onto an indented line', () => {
+  const usage = read('src/cli.js').match(/const USAGE = `([\s\S]*?)`;/)[1];
+  for (const line of usage.split('\n')) assert.ok(line.length <= 110, line);
+});
+
 test('the reference documents every config key', () => {
   for (const k of ['gameDir', 'dataDir', 'main', 'updateCheck', 'overlay.backend', 'overlay.model', 'overlay.claudeModel', 'overlay.hotkey', 'overlay.button', 'overlay.chat', 'overlay.opacity']) {
     assert.ok(reference().includes(k), k);
