@@ -214,3 +214,11 @@ test('the toolkit ships no game notes: every player\'s agent researches its own'
   assert.match(skill, /Nothing ships with the toolkit/);
   assert.doesNotMatch(skill, /shipped notes/);
 });
+
+test('the advisor names the per-profession recipes lines and spots a profession not seen yet', () => {
+  const a = read('skills/wow-advisor/SKILL.md');
+  assert.doesNotMatch(a, /`Recipes` lines? per profession|Use the `Recipes` lines/, 'per-profession lines start with the profession name');
+  assert.match(a, /`<Name> <rank>\/<max> recipes/);
+  assert.match(a, /in `Skills` with no `<Name> … recipes`\s+line has not been seen yet/);
+  assert.doesNotMatch(a, /When the line says no window was seen/);
+});

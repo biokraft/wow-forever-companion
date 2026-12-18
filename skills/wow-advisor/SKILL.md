@@ -45,7 +45,8 @@ does not do that.
   empty.
   `tradeskills` holds the recipes the addon saved when a profession window was open, per
   profession: the skill rank at that read, each recipe with its colour (`difficulty`),
-  reagents (have/need) and tools. The state summary has a `Recipes` line per profession.
+  reagents (have/need) and tools. The state summary has one `<Name> <rank>/<max> recipes …`
+  line per profession whose window was seen.
 - `characters/<realm>-<name>.journal.jsonl`: history (level, quest_accept, quest_turnin, loot,
   equip, skill, spell, death, zone, trainer, session_money). Read the last ~50 lines, not all of it.
 
@@ -240,11 +241,13 @@ When sources disagree or you are unsure, say which you used.
   folder's `CLAUDE.md`); otherwise your research note for the class. Remind about unspent points.
 - **Trainer:** class trainer every even level; weapon masters for new weapon skills.
 - **Professions:** current rank from `skills`, next recipe step and materials, what is
-  already in the bags, where to gather on the current route. Use the `Recipes` lines for what
-  gives skill now: orange always, yellow usually, green sometimes, grey never. With
+  already in the bags, where to gather on the current route. Use the `<Name> … recipes` lines
+  for what gives skill now: orange always, yellow usually, green sometimes, grey never. With
   `recipes: true` / `--recipes`, list the missing reagents and tools, and check the bags and
-  bank for them. When the line says no window was seen, or "may be lower now", ask the
-  player to open that profession window and `/fc sync`.
+  bank for them. When a line says "may be lower now", ask the player to open that profession
+  window and `/fc sync`. A profession or secondary skill in `Skills` with no `<Name> … recipes`
+  line has not been seen yet; if it has a crafting window, ask the player to open it and
+  `/fc sync`.
 - **XP efficiency:** rested XP, Well Fed, dungeon XP rules, group level rules from
   your `forever-rules` note (what WoW: Forever changed from Classic: research it from Blizzard's
   current Forever hotfix thread and Warcraft Tavern's Forever guides, and re-check it when stale).
