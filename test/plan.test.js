@@ -76,6 +76,21 @@ test('waypoints given as area id or map id also resolve', () => {
   assert.equal(r.steps[1].waypoint.x, 0.5);
 });
 
+test('waypoints given as 0..1 map fractions are read as percent', () => {
+  // The snapshot stores the player position as 0..1, and a resolved plan file stores
+  // waypoints that way too; an agent copying either must not land the pin in a map corner.
+  const { plan, warnings } = validatePlan({ steps: [
+    step({ waypoint: { mapId: 1413, x: 0.628, y: 0.382, label: 'The Barrens 62.8, 38.2' } }),
+    step({ waypoint: { zone: 'Durotar', x: 49.9, y: 0.5 } }),
+  ] });
+  assert.deepEqual(plan.steps[0].waypoint, { mapId: 1413, x: 62.8, y: 38.2 });
+  assert.deepEqual(plan.steps[1].waypoint, { zone: 'Durotar', x: 49.9, y: 0.5 });
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /step 1: .*0\.\.1/);
+  const { plan: r } = resolveWaypoints(plan, db);
+  assert.deepEqual(r.steps[0].waypoint, { mapId: 1413, x: 0.628, y: 0.382, label: 'map 1413 62.8, 38.2' });
+});
+
 test('unknown zone drops the waypoint with a warning; no database drops all with one warning', () => {
   const { plan } = validatePlan({ steps: [step({ waypoint: { zone: 'Nowhere', x: 1, y: 1 } }), step({ waypoint: { zone: 'Durotar', x: 1, y: 1 } })] });
   const a = resolveWaypoints(plan, db);
