@@ -188,7 +188,8 @@ on the plan panel or `/fc help`.
 
 The companion sees new gear, bags, talents and skills when the game saves them: on
 `/fc sync`, logout or quit. Put `/fc sync` on an action-bar macro. The bank is saved as it was
-when you last opened it in the game.
+when you last opened it in the game. Your recipes are saved the same way, each time you
+open a profession window (not Enchanting).
 
 On macOS, the first time you tick **look** in the chat, macOS asks for *Screen Recording*
 permission for the overlay (shown as Electron). Allow it in System Settings, Privacy &

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Your recipes.** The addon now saves the recipes you know each time you open a
+  profession window, with their colour, the reagents (what you have and what you need) and
+  the tools they require, so the companion can tell what you can craft now and what is
+  missing. It knows your recipes as of your last visit to each window. Enchanting is not
+  covered. After updating, type `/reload`, open each profession window once and type
+  `/fc sync`.
+
 ## 0.5.1 (2026-11-26)
 
 - **Your bank.** The addon now saves what is in your bank each time you open it, so the

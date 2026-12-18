@@ -128,7 +128,8 @@ The companion sees your data when the game saves it: on `/fc sync`, logout or qu
   Engineering?", "what do I need for Mining 75?"
 - **Crafting:** "what am I missing for a Rough Copper Bomb?" It checks your bags and your
   bank, and says when part of it is already in the bank. It knows the bank as it was when
-  you last opened it.
+  you last opened it. It also knows your recipes (colour, reagents, tools) as they were
+  when you last opened each profession window.
 - **Plans in the game:** ask for a route and it puts the steps in the in-game panel. Steps
   tick themselves when you turn in the quest, reach the level, equip the item or learn the
   skill. Click a step for a map pin.
@@ -196,7 +197,7 @@ That is why it is off unless you turn it on.
 - **Needs:** macOS, the overlay running, and *Screen Recording* permission for the overlay
   (the same permission **look** uses). Windows has no live state.
 - **Still needs `/fc sync`:** gear, bags, loot, talents, skills and spells; the bank also needs
-  a bank visit first. A new plan needs a reload.
+  a bank visit first, and recipes need each profession window opened once. A new plan needs a reload.
 
 Live values are never written into your snapshot, journal or plans, and the live file is
 never committed to your data folder's history.
