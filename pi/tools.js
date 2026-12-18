@@ -56,9 +56,13 @@ const NO_TRADESKILLS = 'no profession window seen yet';
 // Known recipes per profession, grouped by colour (what still gives skill). Grey recipes are only
 // counted. The colours are from the last time that profession window was open, so the line says
 // when the skill has risen since, and when the window hid rows.
+// A character whose skills list no profession or secondary skill gets no line at all.
 export function recipesLines(tradeskills, skills, now = Math.floor(Date.now() / 1000)) {
   const entries = tradeskills && typeof tradeskills === 'object' ? Object.entries(tradeskills) : [];
-  if (!entries.length) return [`Recipes: ${NO_TRADESKILLS} (open a profession window in game, then /fc sync).`];
+  if (!entries.length) {
+    const crafts = !Array.isArray(skills) || skills.some((k) => k?.kind === 'profession' || k?.kind === 'secondary');
+    return crafts ? [`Recipes: ${NO_TRADESKILLS} (open a profession window in game, then /fc sync).`] : [];
+  }
   return entries.map(([name, t]) => {
     const groups = new Map();
     for (const r of t?.recipes ?? []) {
@@ -71,7 +75,10 @@ export function recipesLines(tradeskills, skills, now = Math.floor(Date.now() / 
     const parts = keys.map((k) => (k === 'trivial' ? `grey: ${groups.get(k).length}` : `${colourOf(k)}: ${groups.get(k).join(', ')}`));
     const current = (skills ?? []).find((k) => k.name === name);
     const notes = [];
-    if (current && typeof t?.rank === 'number' && current.rank > t.rank) notes.push(`colours seen at ${t.rank}, may be lower now at ${current.rank}`);
+    // Recipes kept from an earlier read carry the rank their colour was seen at; the oldest one counts.
+    const ranks = (t?.recipes ?? []).filter((r) => r.difficulty !== 'trivial').map((r) => (typeof r.rank === 'number' ? r.rank : t?.rank)).filter((n) => typeof n === 'number');
+    const seenAt = ranks.length ? Math.min(...ranks) : undefined;
+    if (current && seenAt !== undefined && current.rank > seenAt) notes.push(`colours seen at ${seenAt}, may be lower now at ${current.rank}`);
     if (t?.partial) notes.push('some rows were hidden, open every header for the full list');
     const level = current ? `${current.rank}/${current.max}` : `${t?.rank ?? '?'}/${t?.max ?? '?'}`;
     const seen = typeof t?.time === 'number' ? ` (seen ${ago(Math.max(0, now - t.time))} ago)` : '';
@@ -84,7 +91,7 @@ export function recipeDetailText(tradeskills) {
   const blocks = [];
   for (const [name, t] of Object.entries(tradeskills && typeof tradeskills === 'object' ? tradeskills : {})) {
     const rows = (t?.recipes ?? []).filter((r) => r.difficulty !== 'trivial').map((r) => {
-      const reagents = (r.reagents ?? []).map((g) => `${g.name} ${g.have ?? 0}/${g.need ?? 1}`).join(', ');
+      const reagents = (r.reagents ?? []).map((g) => `${g.name ?? (g.itemId != null ? `item ${g.itemId}` : '?')} ${g.have ?? 0}/${g.need ?? 1}`).join(', ');
       const missing = (r.tools ?? []).filter((x) => x.has === false).map((x) => x.name);
       const tail = [reagents, missing.length ? `tools missing: ${missing.join(', ')}` : ''].filter(Boolean).join('; ');
       return `- ${r.name} [${colourOf(r.difficulty)}] (can make ${r.available ?? 0})${tail ? `: ${tail}` : ''}`;

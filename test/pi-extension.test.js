@@ -466,9 +466,25 @@ test('a risen skill or hidden rows are said on the line', async () => {
   assert.ok(line.endsWith('; colours seen at 100, may be lower now at 104; some rows were hidden, open every header for the full list'), line);
 });
 
+test('a recipe kept from an older read says the rank its colour was seen at', async () => {
+  const { recipesLines } = await import('../pi/tools.js');
+  const ts = engineering({}, [rec('Target Dummy', 'optimal', { rank: 80 }), rec('Rough Dynamite', 'trivial', { rank: 60 })]);
+  const [line] = recipesLines(ts, [{ name: 'Engineering', rank: 100, max: 150 }], NOW);
+  assert.ok(line.endsWith('; colours seen at 80, may be lower now at 100'), line);
+});
+
 test('without a profession window seen the state text says how to get one', async () => {
   const { recipesLines } = await import('../pi/tools.js');
-  assert.deepEqual(recipesLines(undefined, [], NOW), ['Recipes: no profession window seen yet (open a profession window in game, then /fc sync).']);
+  const notSeen = ['Recipes: no profession window seen yet (open a profession window in game, then /fc sync).'];
+  assert.deepEqual(recipesLines(undefined, [{ name: 'Mining', rank: 4, max: 75, kind: 'profession' }], NOW), notSeen);
+  assert.deepEqual(recipesLines({}, [{ name: 'Cooking', rank: 1, max: 75, kind: 'secondary' }], NOW), notSeen);
+  assert.deepEqual(recipesLines(undefined, undefined, NOW), notSeen);
+});
+
+test('a character without professions gets no recipes line', async () => {
+  const { recipesLines } = await import('../pi/tools.js');
+  assert.deepEqual(recipesLines(undefined, [], NOW), []);
+  assert.deepEqual(recipesLines(undefined, [{ name: 'Swords', rank: 20, max: 65, kind: 'weapon' }, { name: 'Defense', rank: 20, max: 65, kind: 'other' }], NOW), []);
 });
 
 test('the recipe detail lists reagents have/need and missing tools for non-grey recipes', async () => {
@@ -483,6 +499,12 @@ test('the recipe detail lists reagents have/need and missing tools for non-grey 
   ]);
   assert.equal(recipeDetailText(ts), 'Engineering recipes:\n- Target Dummy [orange] (can make 0): Copper Modulator 0/1, Bronze Bar 26/1; tools missing: Anvil');
   assert.equal(recipeDetailText(undefined), 'Recipes: no profession window seen yet.');
+});
+
+test('a reagent without a name shows its item id, else a question mark', async () => {
+  const { recipeDetailText } = await import('../pi/tools.js');
+  const ts = engineering({}, [rec('Target Dummy', 'optimal', { reagents: [{ itemId: 4363, need: 1, have: 0 }, { need: 2, have: 1 }] })]);
+  assert.equal(recipeDetailText(ts), 'Engineering recipes:\n- Target Dummy [orange] (can make 1): item 4363 0/1, ? 1/2');
 });
 
 test('stateText adds the recipe detail only when asked', async () => {
