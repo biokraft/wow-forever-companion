@@ -257,3 +257,104 @@ T.run("a full refresh away from the bank keeps the bank that was seen", function
   T.eq(ns.readBank(), false, "a closed bank reads as nothing and changes nothing")
   T.eq(#ForeverLogDB.snapshot.bank.items, 1)
 end)
+
+-- A profession window: state.line is { name, rank, max }, state.rows the visible list.
+local function tradeWorld(state)
+  return {
+    GetTradeSkillLine = function()
+      if state.line then return state.line[1], state.line[2], state.line[3] end
+    end,
+    GetNumTradeSkills = function() return #state.rows end,
+    GetTradeSkillInfo = function(i)
+      local r = state.rows[i]
+      return r.name, r.type, r.available, r.expanded
+    end,
+    GetTradeSkillItemLink = function(i) return state.rows[i].link end,
+    GetTradeSkillNumMade = function() return 1, 1 end,
+    GetTradeSkillNumReagents = function(i) return #(state.rows[i].reagents or {}) end,
+    GetTradeSkillReagentInfo = function(i, r)
+      local g = state.rows[i].reagents[r]
+      return g.name, nil, g.count, g.have
+    end,
+    GetTradeSkillReagentItemLink = function(i, r) return state.rows[i].reagents[r].link end,
+    GetTradeSkillTools = function(i) return unpack(state.rows[i].tools or {}) end,
+  }
+end
+
+local function dummyRows()
+  return {
+    { name = "Pets and Guardians", type = "header", expanded = true },
+    { name = "Target Dummy", type = "optimal", available = 0, link = "|cffffffff|Hitem:4366::|h[Target Dummy]|h|r",
+      reagents = {
+        { name = "Copper Modulator", count = 1, have = 0, link = "|cffffffff|Hitem:4363::|h[Copper Modulator]|h|r" },
+        { name = "Bronze Bar", count = 1, have = 26, link = "|cffffffff|Hitem:2841::|h[Bronze Bar]|h|r" },
+      },
+      tools = { "Anvil", false, "Blacksmith Hammer", true } },
+  }
+end
+
+T.run("opening a profession window saves its recipes with colour, reagents and tools", function()
+  local state = { line = { "Engineering", 100, 150 }, rows = dummyRows() }
+  local ns, stub = T.loadAddon(tradeWorld(state))
+  stub.fire("TRADE_SKILL_SHOW")
+  local e = ForeverLogDB.snapshot.tradeskills.Engineering
+  T.eq(e.rank, 100); T.eq(e.max, 150); T.eq(e.time, 1795600000); T.eq(e.partial, false)
+  T.eq(#e.recipes, 1)
+  local r = e.recipes[1]
+  T.eq(r.name, "Target Dummy"); T.eq(r.category, "Pets and Guardians"); T.eq(r.difficulty, "optimal")
+  T.eq(r.available, 0); T.eq(r.itemId, 4366); T.eq(r.rank, 100)
+  T.eq(r.reagents[1].name, "Copper Modulator"); T.eq(r.reagents[1].need, 1)
+  T.eq(r.reagents[1].have, 0); T.eq(r.reagents[1].itemId, 4363)
+  T.eq(r.tools[1].name, "Anvil"); T.eq(r.tools[1].has, false); T.eq(r.tools[2].has, true)
+end)
+
+T.run("a hidden row keeps its last seen data", function()
+  local state = { line = { "Engineering", 100, 150 }, rows = {
+    { name = "Parts", type = "header", expanded = true },
+    { name = "Copper Tube", type = "easy", available = 2, reagents = {}, tools = {} },
+  } }
+  local ns, stub = T.loadAddon(tradeWorld(state))
+  stub.fire("TRADE_SKILL_SHOW")
+  state.rows = { { name = "Parts", type = "header", expanded = false } }
+  stub.fire("TRADE_SKILL_UPDATE"); stub.flushTimers()
+  local e = ForeverLogDB.snapshot.tradeskills.Engineering
+  T.eq(#e.recipes, 1); T.eq(e.recipes[1].name, "Copper Tube"); T.eq(e.recipes[1].difficulty, "easy")
+  T.eq(e.partial, true)
+end)
+
+T.run("each profession is saved under its own name", function()
+  local state = { line = { "Engineering", 100, 150 }, rows = dummyRows() }
+  local ns, stub = T.loadAddon(tradeWorld(state))
+  stub.fire("TRADE_SKILL_SHOW")
+  state.line = { "First Aid", 63, 150 }
+  state.rows = { { name = "Heavy Linen Bandage", type = "medium", available = 3, reagents = {}, tools = {} } }
+  stub.fire("TRADE_SKILL_SHOW")
+  local t = ForeverLogDB.snapshot.tradeskills
+  T.eq(#t.Engineering.recipes, 1); T.eq(t.Engineering.recipes[1].name, "Target Dummy")
+  T.eq(#t["First Aid"].recipes, 1); T.eq(t["First Aid"].recipes[1].name, "Heavy Linen Bandage")
+end)
+
+T.run("an update after the window closed reads nothing", function()
+  local state = { line = { "Engineering", 100, 150 }, rows = dummyRows() }
+  local ns, stub = T.loadAddon(tradeWorld(state))
+  stub.fire("TRADE_SKILL_SHOW")
+  stub.fire("TRADE_SKILL_CLOSE")
+  state.rows[2].type = "easy"
+  stub.fire("TRADE_SKILL_UPDATE"); stub.flushTimers()
+  T.eq(ForeverLogDB.snapshot.tradeskills.Engineering.recipes[1].difficulty, "optimal")
+end)
+
+T.run("a reagent without a cached name uses its link", function()
+  local state = { line = { "Engineering", 100, 150 }, rows = dummyRows() }
+  state.rows[2].reagents[2].name = nil
+  local ns, stub = T.loadAddon(tradeWorld(state))
+  stub.fire("TRADE_SKILL_SHOW")
+  T.eq(ForeverLogDB.snapshot.tradeskills.Engineering.recipes[1].reagents[2].name, "Bronze Bar")
+end)
+
+T.run("no profession line reads as nothing", function()
+  local state = { line = nil, rows = dummyRows() }
+  local ns, stub = T.loadAddon(tradeWorld(state))
+  T.eq(ns.readTradeSkill(), false)
+  T.eq(ForeverLogDB.snapshot.tradeskills, nil)
+end)

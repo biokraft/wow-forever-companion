@@ -189,6 +189,28 @@ end
 
 function handlers.PLAYERBANKSLOTS_CHANGED() bankChanged() end
 
+-- A profession's recipes can be read only while its window is open (see ns.readTradeSkill):
+-- once when it opens, and again a moment after each change (a craft, a filter, a header).
+local tradeOpen = false
+
+function handlers.TRADE_SKILL_SHOW()
+  tradeOpen = true
+  ns.guard("tradeskill", ns.readTradeSkill)
+end
+
+function handlers.TRADE_SKILL_UPDATE()
+  if not tradeOpen or pending.tradeskill then return end
+  pending.tradeskill = true
+  C_Timer.After(0.3, function()
+    pending.tradeskill = nil
+    if tradeOpen then ns.guard("tradeskill", ns.readTradeSkill) end
+  end)
+end
+
+function handlers.TRADE_SKILL_CLOSE()
+  tradeOpen = false
+end
+
 function handlers.BAG_UPDATE()
   debounced("bags", { "bags" })
   bankChanged()

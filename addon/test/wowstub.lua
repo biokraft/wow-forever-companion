@@ -70,6 +70,10 @@ function M.install(overrides)
   _G.C_SkillInfo, _G.C_Traits, _G.C_ClassTalents = nil, nil, nil
   _G.GetNormalizedRealmName, _G.UnitFullName, _G.GetSpellInfo, _G.C_Spell = nil, nil, nil, nil
   _G.IsTradeskillTrainer = nil
+  _G.GetTradeSkillLine, _G.GetNumTradeSkills, _G.GetTradeSkillInfo = nil, nil, nil
+  _G.GetTradeSkillItemLink, _G.GetTradeSkillNumMade, _G.GetTradeSkillNumReagents = nil, nil, nil
+  _G.GetTradeSkillReagentInfo, _G.GetTradeSkillReagentItemLink, _G.GetTradeSkillTools = nil, nil, nil
+  _G.GetTradeSkillItemNameFilter = nil
   _G.IsMacClient = nil -- absent unless a test passes it (absent counts as a Mac)
   _G.ForeverLogPlan = nil
   _G.ForeverLogPanel, _G.UiMapPoint, _G.C_SuperTrack = nil, nil, nil

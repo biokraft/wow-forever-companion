@@ -82,7 +82,8 @@ H.SECTIONS = {
     "- zone and position",
     "- quest progress (objectives, quests turned in or abandoned)", "",
     "Everything else reaches it only when the game saves: gear, bags, talents, spells, professions, weapon skills and reputation.",
-    "Your bank is saved as it was when you last opened it.", "",
+    "Your bank is saved as it was when you last opened it.",
+    "Professions are saved each time you open their window, so your companion knows your recipes, their colours and what you are missing.", "",
     cmd("/fc bridge off") .. " turns the line off again. Without the overlay it does nothing.",
   }, "\n") },
   { id = "sync", title = "When to /fc sync", body = table.concat({

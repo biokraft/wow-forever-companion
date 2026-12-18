@@ -135,6 +135,76 @@ function ns.readBank()
   return true
 end
 
+-- Reads one profession window. The game lists recipes only while the window is open, and
+-- hides those under a collapsed header or a search filter, so each read is merged into what
+-- was saved before: recipes seen now replace their old entry, the rest are kept as they were.
+-- `partial` says some rows were hidden during this read. Returns true when the snapshot changed.
+function ns.readTradeSkill()
+  if not GetTradeSkillLine or not GetNumTradeSkills or not GetTradeSkillInfo then return false end
+  local name, rank, max = GetTradeSkillLine()
+  if not name or name == "UNKNOWN" then return false end
+  local now = time()
+  local partial = false
+  if GetTradeSkillItemNameFilter then
+    local filter = GetTradeSkillItemNameFilter()
+    if type(filter) == "string" and filter ~= "" then partial = true end
+  end
+  local fresh, category = {}, nil
+  for i = 1, GetNumTradeSkills() or 0 do
+    local rowName, kind, available, expanded = GetTradeSkillInfo(i)
+    if kind == "header" or kind == "subheader" then
+      category = rowName
+      if not expanded then partial = true end
+    elseif rowName then
+      local link = GetTradeSkillItemLink and GetTradeSkillItemLink(i) or nil
+      local recipe = {
+        name = rowName, category = category, difficulty = kind, available = available or 0,
+        itemId = itemIdFromLink(link), itemLink = link, reagents = {}, tools = {},
+        rank = rank, seen = now,
+      }
+      if GetTradeSkillNumMade then
+        local lo, hi = GetTradeSkillNumMade(i)
+        recipe.made = { min = lo or 1, max = hi or lo or 1 }
+      end
+      local numReagents = GetTradeSkillNumReagents and GetTradeSkillNumReagents(i) or 0
+      for r = 1, numReagents do
+        local reagentName, _, need, have = GetTradeSkillReagentInfo(i, r)
+        local reagentLink = GetTradeSkillReagentItemLink and GetTradeSkillReagentItemLink(i, r) or nil
+        if not reagentName and reagentLink then reagentName = reagentLink:match("%[(.-)%]") end
+        recipe.reagents[#recipe.reagents + 1] = {
+          name = reagentName, itemId = itemIdFromLink(reagentLink), need = need or 1, have = have or 0,
+        }
+      end
+      if GetTradeSkillTools then
+        local tools = { GetTradeSkillTools(i) }
+        for t = 1, #tools, 2 do
+          if tools[t] then recipe.tools[#recipe.tools + 1] = { name = tools[t], has = tools[t + 1] and true or false } end
+        end
+      end
+      fresh[#fresh + 1] = recipe
+    end
+  end
+  local db = ForeverLogDB or ns.initDB()
+  db.snapshot.tradeskills = db.snapshot.tradeskills or {}
+  local old = db.snapshot.tradeskills[name]
+  local recipes, index = {}, {}
+  for _, recipe in ipairs(old and old.recipes or {}) do
+    recipes[#recipes + 1] = recipe
+    index[recipe.name] = #recipes
+  end
+  for _, recipe in ipairs(fresh) do
+    local at = index[recipe.name]
+    if at then
+      recipes[at] = recipe
+    else
+      recipes[#recipes + 1] = recipe
+      index[recipe.name] = #recipes
+    end
+  end
+  db.snapshot.tradeskills[name] = { time = now, rank = rank, max = max, partial = partial, recipes = recipes }
+  return true
+end
+
 local function spellName(spellID)
   if not spellID then return nil end
   if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(spellID) end
