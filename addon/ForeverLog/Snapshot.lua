@@ -140,8 +140,10 @@ end
 -- was saved before: recipes seen now replace their old entry, the rest are kept as they were.
 -- `partial` says some rows were hidden during this read. Returns true when the snapshot changed.
 function ns.readTradeSkill()
-  if not GetTradeSkillLine or not GetNumTradeSkills or not GetTradeSkillInfo then return false end
-  local name, rank, max = GetTradeSkillLine()
+  local getLine = need(GetTradeSkillLine, "profession window")
+  local getNum = need(GetNumTradeSkills, "profession window")
+  local getInfo = need(GetTradeSkillInfo, "profession window")
+  local name, rank, max = getLine()
   if not name or name == "UNKNOWN" then return false end
   local now = time()
   local partial = false
@@ -150,8 +152,8 @@ function ns.readTradeSkill()
     if type(filter) == "string" and filter ~= "" then partial = true end
   end
   local fresh, category = {}, nil
-  for i = 1, GetNumTradeSkills() or 0 do
-    local rowName, kind, available, expanded = GetTradeSkillInfo(i)
+  for i = 1, getNum() or 0 do
+    local rowName, kind, available, expanded = getInfo(i)
     if kind == "header" or kind == "subheader" then
       category = rowName
       if not expanded then partial = true end
@@ -166,13 +168,13 @@ function ns.readTradeSkill()
         local lo, hi = GetTradeSkillNumMade(i)
         recipe.made = { min = lo or 1, max = hi or lo or 1 }
       end
-      local numReagents = GetTradeSkillNumReagents and GetTradeSkillNumReagents(i) or 0
+      local numReagents = GetTradeSkillNumReagents and GetTradeSkillReagentInfo and GetTradeSkillNumReagents(i) or 0
       for r = 1, numReagents do
-        local reagentName, _, need, have = GetTradeSkillReagentInfo(i, r)
+        local reagentName, _, needed, have = GetTradeSkillReagentInfo(i, r)
         local reagentLink = GetTradeSkillReagentItemLink and GetTradeSkillReagentItemLink(i, r) or nil
         if not reagentName and reagentLink then reagentName = reagentLink:match("%[(.-)%]") end
         recipe.reagents[#recipe.reagents + 1] = {
-          name = reagentName, itemId = itemIdFromLink(reagentLink), need = need or 1, have = have or 0,
+          name = reagentName, itemId = itemIdFromLink(reagentLink), need = needed or 1, have = have or 0,
         }
       end
       if GetTradeSkillTools then
