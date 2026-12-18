@@ -444,6 +444,58 @@ test('without a bank visit the state text says the bank was not seen, not that i
   assert.match(stateText({ name: 'Testa', level: 13 }, '/data/characters/x.json', 1795600000), /^Bank: not seen yet/m);
 });
 
+const NOW = 1795600000;
+const rec = (name, difficulty, extra = {}) => ({ name, category: 'Engineering', difficulty, available: 1, reagents: [], tools: [], ...extra });
+const engineering = (over = {}, recipes) => ({
+  Engineering: {
+    time: NOW - 180, rank: 100, max: 150, partial: false, ...over,
+    recipes: recipes ?? [rec('Target Dummy', 'optimal'), rec('Practice Lock', 'optimal'), rec('Copper Modulator', 'medium'), rec('Copper Tube', 'easy'), rec('Rough Dynamite', 'trivial'), rec('Arclight Spanner', 'trivial')],
+  },
+});
+
+test("the state text lists each profession's recipes by colour, grey only counted", async () => {
+  const { recipesLines } = await import('../pi/tools.js');
+  assert.deepEqual(recipesLines(engineering(), [{ name: 'Engineering', rank: 100, max: 150 }], NOW), [
+    'Engineering 100/150 recipes (seen 3 min ago): orange: Target Dummy, Practice Lock; yellow: Copper Modulator; green: Copper Tube; grey: 2',
+  ]);
+});
+
+test('a risen skill or hidden rows are said on the line', async () => {
+  const { recipesLines } = await import('../pi/tools.js');
+  const [line] = recipesLines(engineering({ partial: true }), [{ name: 'Engineering', rank: 104, max: 150 }], NOW);
+  assert.ok(line.endsWith('; colours seen at 100, may be lower now at 104; some rows were hidden, open every header for the full list'), line);
+});
+
+test('without a profession window seen the state text says how to get one', async () => {
+  const { recipesLines } = await import('../pi/tools.js');
+  assert.deepEqual(recipesLines(undefined, [], NOW), ['Recipes: no profession window seen yet (open a profession window in game, then /fc sync).']);
+});
+
+test('the recipe detail lists reagents have/need and missing tools for non-grey recipes', async () => {
+  const { recipeDetailText } = await import('../pi/tools.js');
+  const ts = engineering({}, [
+    rec('Target Dummy', 'optimal', {
+      available: 0,
+      reagents: [{ name: 'Copper Modulator', need: 1, have: 0 }, { name: 'Bronze Bar', need: 1, have: 26 }],
+      tools: [{ name: 'Anvil', has: false }, { name: 'Blacksmith Hammer', has: true }],
+    }),
+    rec('Rough Dynamite', 'trivial'),
+  ]);
+  assert.equal(recipeDetailText(ts), 'Engineering recipes:\n- Target Dummy [orange] (can make 0): Copper Modulator 0/1, Bronze Bar 26/1; tools missing: Anvil');
+  assert.equal(recipeDetailText(undefined), 'Recipes: no profession window seen yet.');
+});
+
+test('stateText adds the recipe detail only when asked', async () => {
+  const { stateText } = await import('../pi/tools.js');
+  const snap = { name: 'Testa', level: 13, skills: [{ name: 'Engineering', rank: 100, max: 150 }], tradeskills: engineering({}, [rec('Target Dummy', 'optimal', { reagents: [{ name: 'Bronze Bar', need: 1, have: 2 }] })]) };
+  const plain = stateText(snap, '/x/c.json', NOW);
+  assert.match(plain, /Engineering 100\/150 recipes/);
+  assert.doesNotMatch(plain, /Engineering recipes:/);
+  const full = stateText(snap, '/x/c.json', NOW, { recipes: true });
+  assert.match(full, /Engineering 100\/150 recipes/);
+  assert.match(full, /Engineering recipes:/);
+});
+
 test('the state text survives an older snapshot whose empty gear slots are null', async () => {
   const { stateText } = await import('../pi/tools.js');
   const text = stateText({ name: 'Testa', level: 13, equipped: { 1: null, 4: { name: 'Shirt' }, 16: { name: 'Axe' } } }, '/data/characters/x.json', 1795600000);

@@ -80,7 +80,7 @@ On macOS you can put `bin/` on your PATH and type `wowf`.
 | `wowf setup [--yes] [--game-dir P] [--data-dir P] [--main Folder] [--no-overlay]` | set everything up; safe to run again. `--yes` never asks and skips the AI login |
 | `wowf detect` | find the game folder and characters |
 | `wowf sync` | copy the addon's saved data into the data folder (and compute reminders); shows live state when fresh |
-| `wowf state [--json]` | sync, then show the character with fresh live state merged in |
+| `wowf state [--json] [--recipes]` | sync, then show the character with fresh live state merged in; `--recipes` adds each recipe's reagents and missing tools |
 | `wowf quests available [--zone <name>] [--band lo,hi]` | quests you can pick up now |
 | `wowf quests show <id>` | givers, turn-in, prerequisites, coordinates |
 | `wowf npc <name>` | find any NPC (trainers, vendors) with coordinates |

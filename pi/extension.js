@@ -26,8 +26,11 @@ export default function foreverCompanion(pi, { loadConfig = defaultLoadConfig } 
   });
 
   tool('wow_state', 'WoW state', 'Sync and summarize the player\'s WoW: Forever character: level, XP, zone, nudges, quest log, gear, bags, skills, and file paths for details.',
-    obj({ character: { type: 'string', description: 'Character folder (Name-Realm); default: main' } }),
-    (c, p) => wowState({ cfg: c, character: p.character }));
+    obj({
+      character: { type: 'string', description: 'Character folder (Name-Realm); default: main' },
+      recipes: { type: 'boolean', description: 'Also list every non-grey recipe with reagents (have/need) and missing tools' },
+    }),
+    (c, p) => wowState({ cfg: c, character: p.character, recipes: p.recipes }));
   tool('wow_quests', 'WoW quests', 'Quests the character can pick up now (action "available", optional zone and level band) or one quest\'s givers, turn-in and prerequisites (action "show" with id).',
     obj({
       action: { type: 'string', enum: ['available', 'show'] },

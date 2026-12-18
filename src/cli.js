@@ -20,7 +20,7 @@ const USAGE = `Usage: wowf <command> [options]
                                         set everything up (safe to run again); --yes never asks
   detect [--game-dir P]                 list characters and whether ForeverLog data exists
   sync [--quiet] [--hook] [--json]      copy ForeverLog data into the data folder
-  state [--char Folder] [--json]        sync, then print the character with fresh live state merged in
+  state [--char Folder] [--json] [--recipes]  sync, then print the character with fresh live state merged in; --recipes adds each recipe's reagents and missing tools
   quests available [--char Folder] [--zone Name|Id ...] [--band lo,hi] [--json]
   quests show <id> [--json]
   npc <name>                            find an NPC (trainer, vendor, quest giver) with coordinates
@@ -248,7 +248,7 @@ const commands = {
     const cfg = requireConfig();
     syncAll(cfg);
     const { snapshot, file } = readCharacter(cfg, typeof opts.char === 'string' ? opts.char : undefined);
-    out(opts.json ? JSON.stringify(snapshot, null, 2) : stateText(snapshot, file));
+    out(opts.json ? JSON.stringify(snapshot, null, 2) : stateText(snapshot, file, undefined, { recipes: opts.recipes === true }));
     return 0;
   },
 

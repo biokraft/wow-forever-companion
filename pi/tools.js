@@ -48,7 +48,53 @@ export function bankLine(bank, now = Math.floor(Date.now() / 1000)) {
   return `${head}: ${[...counts].map(([name, count]) => (count > 1 ? `${name} x${count}` : name)).join(', ')}`;
 }
 
-export function stateText(s, file, now = Math.floor(Date.now() / 1000)) {
+const RECIPE_COLOURS = { optimal: 'orange', medium: 'yellow', easy: 'green', trivial: 'grey', difficult: 'red' };
+const RECIPE_ORDER = ['optimal', 'medium', 'easy', 'difficult', 'trivial'];
+const colourOf = (difficulty) => RECIPE_COLOURS[difficulty] ?? String(difficulty ?? '?');
+const NO_TRADESKILLS = 'no profession window seen yet';
+
+// Known recipes per profession, grouped by colour (what still gives skill). Grey recipes are only
+// counted. The colours are from the last time that profession window was open, so the line says
+// when the skill has risen since, and when the window hid rows.
+export function recipesLines(tradeskills, skills, now = Math.floor(Date.now() / 1000)) {
+  const entries = tradeskills && typeof tradeskills === 'object' ? Object.entries(tradeskills) : [];
+  if (!entries.length) return [`Recipes: ${NO_TRADESKILLS} (open a profession window in game, then /fc sync).`];
+  return entries.map(([name, t]) => {
+    const groups = new Map();
+    for (const r of t?.recipes ?? []) {
+      const key = r.difficulty ?? '?';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r.name);
+    }
+    const known = RECIPE_ORDER.filter((k) => groups.has(k));
+    const keys = [...known, ...[...groups.keys()].filter((k) => !known.includes(k))];
+    const parts = keys.map((k) => (k === 'trivial' ? `grey: ${groups.get(k).length}` : `${colourOf(k)}: ${groups.get(k).join(', ')}`));
+    const current = (skills ?? []).find((k) => k.name === name);
+    const notes = [];
+    if (current && typeof t?.rank === 'number' && current.rank > t.rank) notes.push(`colours seen at ${t.rank}, may be lower now at ${current.rank}`);
+    if (t?.partial) notes.push('some rows were hidden, open every header for the full list');
+    const level = current ? `${current.rank}/${current.max}` : `${t?.rank ?? '?'}/${t?.max ?? '?'}`;
+    const seen = typeof t?.time === 'number' ? ` (seen ${ago(Math.max(0, now - t.time))} ago)` : '';
+    return `${name} ${level} recipes${seen}: ${[...(parts.length ? [parts.join('; ')] : ['none']), ...notes].join('; ')}`;
+  });
+}
+
+// Every non-grey recipe with its reagents (have/need) and the tools the player lacks.
+export function recipeDetailText(tradeskills) {
+  const blocks = [];
+  for (const [name, t] of Object.entries(tradeskills && typeof tradeskills === 'object' ? tradeskills : {})) {
+    const rows = (t?.recipes ?? []).filter((r) => r.difficulty !== 'trivial').map((r) => {
+      const reagents = (r.reagents ?? []).map((g) => `${g.name} ${g.have ?? 0}/${g.need ?? 1}`).join(', ');
+      const missing = (r.tools ?? []).filter((x) => x.has === false).map((x) => x.name);
+      const tail = [reagents, missing.length ? `tools missing: ${missing.join(', ')}` : ''].filter(Boolean).join('; ');
+      return `- ${r.name} [${colourOf(r.difficulty)}] (can make ${r.available ?? 0})${tail ? `: ${tail}` : ''}`;
+    });
+    if (rows.length) blocks.push([`${name} recipes:`, ...rows].join('\n'));
+  }
+  return blocks.length ? blocks.join('\n') : `Recipes: ${NO_TRADESKILLS}.`;
+}
+
+export function stateText(s, file, now = Math.floor(Date.now() / 1000), { recipes = false } = {}) {
   const first = String(s.name ?? '?').split(/\s+/)[0];
   // With live state (readCharacter merged it) the place is the live zone and position.
   const live = livePlace(s);
@@ -77,18 +123,20 @@ export function stateText(s, file, now = Math.floor(Date.now() / 1000)) {
   lines.push(bankLine(s.bank, now));
   const skills = (s.skills ?? []).filter((k) => k.kind !== 'other').map((k) => `${k.name} ${k.rank}/${k.max}`).join(', ');
   if (skills) lines.push(`Skills: ${skills}`);
+  lines.push(...recipesLines(s.tradeskills, s.skills, now));
   lines.push(spellsLine(s.spells));
+  if (recipes) lines.push(recipeDetailText(s.tradeskills));
   // The player's own research notes, next to characters/ in the data folder.
   lines.push(`Full snapshot: ${file}`, `Knowledge notes: ${path.resolve(path.dirname(file), '..', 'knowledge')}`);
   return lines.join('\n');
 }
 
-export function wowState({ cfg, character } = {}) {
+export function wowState({ cfg, character, recipes } = {}) {
   return guarded(() => {
     if (!cfg) return reply(NO_CONFIG);
     syncAll(cfg);
     const { snapshot, file } = readCharacter(cfg, character);
-    return reply(stateText(snapshot, file), { file });
+    return reply(stateText(snapshot, file, undefined, { recipes: recipes === true }), { file });
   });
 }
 
