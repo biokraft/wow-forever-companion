@@ -43,6 +43,9 @@ does not do that.
   bank first and say when part of it is already in the bank. Without `bank` the bank was
   never seen: say so and ask them to open the bank once, then `/fc sync`; never treat it as
   empty.
+  `tradeskills` holds the recipes the addon saved when a profession window was open, per
+  profession: the skill rank at that read, each recipe with its colour (`difficulty`),
+  reagents (have/need) and tools. The state summary has a `Recipes` line per profession.
 - `characters/<realm>-<name>.journal.jsonl`: history (level, quest_accept, quest_turnin, loot,
   equip, skill, spell, death, zone, trainer, session_money). Read the last ~50 lines, not all of it.
 
@@ -51,6 +54,7 @@ does not do that.
 | Action | Pi (tools) | Claude Code (shell) |
 |---|---|---|
 | Sync + state summary (live values merged) | `wow_state` | `wowf state` (`--json` for every field) |
+| Recipes with reagents (have/need) and missing tools | `wow_state` with `recipes: true` | `wowf state --recipes` |
 | Quests available / one quest | `wow_quests` (`action`: `available` or `show`) | `wowf quests available …` / `wowf quests show <id>` |
 | Find an NPC (trainer, vendor, any giver) | `wow_npc` (`name`) | `wowf npc <name>` |
 | Knowledge notes: list / show / save | `wow_knowledge` | `wowf knowledge list` / `show <slug>`; save with the Write tool to `knowledge/<slug>.md` |
@@ -236,7 +240,11 @@ When sources disagree or you are unsure, say which you used.
   folder's `CLAUDE.md`); otherwise your research note for the class. Remind about unspent points.
 - **Trainer:** class trainer every even level; weapon masters for new weapon skills.
 - **Professions:** current rank from `skills`, next recipe step and materials, what is
-  already in the bags, where to gather on the current route.
+  already in the bags, where to gather on the current route. Use the `Recipes` lines for what
+  gives skill now: orange always, yellow usually, green sometimes, grey never. With
+  `recipes: true` / `--recipes`, list the missing reagents and tools, and check the bags and
+  bank for them. When the line says no window was seen, or "may be lower now", ask the
+  player to open that profession window and `/fc sync`.
 - **XP efficiency:** rested XP, Well Fed, dungeon XP rules, group level rules from
   your `forever-rules` note (what WoW: Forever changed from Classic: research it from Blizzard's
   current Forever hotfix thread and Warcraft Tavern's Forever guides, and re-check it when stale).
